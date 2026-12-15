@@ -54,13 +54,13 @@ Si el sensor central ya no ve la línea y solo la ve uno lateral, o si el error 
 
 Si ningún sensor ve la línea:
 
-    • El LED se pone rojo y se envían LINE_LOST e INIT_LINE_SEARCH.
-    
-    • El coche gira sobre sí mismo hacia el último lado por el que se escapó la línea, a velocidad 120.
-    
-    • Si la encuentra antes de 5 s, envía STOP_LINE_SEARCH y LINE_FOUND y sigue con el control normal.
-    
-    • Si no la encuentra en 5 s, se para.
+• El LED se pone rojo y se envían LINE_LOST e INIT_LINE_SEARCH.
+
+• El coche gira sobre sí mismo hacia el último lado por el que se escapó la línea, a velocidad 120.
+
+• Si la encuentra antes de 5 s, envía STOP_LINE_SEARCH y LINE_FOUND y sigue con el control normal.
+
+• Si no la encuentra en 5 s, se para.
     
 *Frenar y parar ante el obstáculo*
 
