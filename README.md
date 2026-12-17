@@ -84,3 +84,37 @@ El control tiene la prioridad más baja porque es la única tarea que nunca para
 **Funciones**
 
 <img width="864" height="1152" alt="WhatsApp Image 2026-12-15 at 16 20 57" src="https://github.com/user-attachments/assets/a5146b2c-d7d2-440d-b1e8-9406c68704b5" />
+
+**Comunicación ESP32 y MQTT**
+
+El ESP32 es un microcontrolador con WiFi integrado. Como el Arduino UNO no puede conectarse a internet, utilizamos el ESP32 para que reciba por el puerto serie los eventos del Arduino y los publique en el servidor MQTT. MQTT es un sistema de mensajería ligero que está pensado para dispositivos IoT. En él, los dispositivos publican mensajes en un topic y cualquiera que esté suscrito a ese topic los recibe en tiempo real. En nuestro caso, el topic es `/SETR/2026/5/`.
+
+El ESP32 se conecta a la WiFi, al Arduino y al servidor MQTT:
+* WiFi: partimos del ejemplo `eduroam.ino` del repositorio proporcionado en el enunciado. Para poder conectarlo hacen falta el usuario y contraseña de la universidad, así que guardamos esas credenciales en un archivo aparte llamado `secrets.h` que no se subirá al repositorio.
+* Arduino: el ESP32 tiene varios puertos serie. Usamos Serial, por USB, para ver mensajes de depuración en el Monitor Serie y Serial2, en los pines 33 y 4 a 9600 baudios para comunicarse con el Arduino. Para esta parte nos basamos en el ejemplo proporcionado de `SerialESP.ino`
+* Servidor MQTT: usamos la librería Adafruit MQTT para conectarnos al servidor de la asignatura (`193.147.79.117`, puerto `21883`) y publicar los mensajes.
+
+**Sincronización al arrancar**
+
+Según las especificaciones del enunciado el coche no empieza la vuelta hasta que el ESP32 confirme que está conectado al WiFi y al servidor MQTT.
+El ESP32 no envía nada al Arduino mientras se está conectando, solo cuando ya tiene WiFi y MQTT empieza a mandarle el mensaje `{READY}` por el puerto serie, una vez cada segundo. Se repite cada segundo porque si solo se enviara una vez, el Arduino podría perderlo si todavía no estuviera preparado para leer. En cuanto el ESP32 recibe `START`, deja de enviarlo.
+
+Mientras, el Arduino tiene los motores parados. La tarea de comunicación lee lo que llega por el puerto hasta encontrar la palabra `READY`. Después, avisa a la tarea de control, arranca el coche y envía `START`. Al recibirlo, el ESP32 publica `START_LAP` y empieza a contar el tiempo de vuelta.
+
+Así, nos aseguramos de que cuando el coche empieza a moverse todos los mensajes de vuelta llegan al servidor.
+
+**Mensajes JSON**
+
+En el enunciado se definen cinco mensajes obligatorios (`START_LAP`, `END_LAP`, `OBSTACLE_DETECTED`, `LINE_LOST` y `PING`) y cuatro opcionales (`INIT_LINE_SEARCH`, `STOP_LINE_SEARCH`, `LINE_FOUND` y `VISIBLE_LINE`). Nuestro robot tiene implementados todos ellos y cada uno se envía cuando ocurre el evento correspondiente: por ejemplo, `LINE_LOST` solo cuando el coche pierde la línea y `OBSTACLE_DETECTED` al detectar la caja final. 
+
+Como todos comparten los mismos campos (`team_name`, `id` y `action`), en lugar de escribir cada JSON a mano hemos decidido crear una función que lo monta a partir de la acción. De esta manera, el formato está escrito en un único sitio por lo que se evitan errores de comillas o llaves.
+
+Por ejemplo, un mensaje de estado tiene la forma: 
+
+fotoooooooo
+
+*Mensajes recibidos durante una vuelta completa, suscritos al topic /SETR/2026/5/ con mosquitto_sub.*
+
+**Mensaje PING**
+
+El ESP32 es el que genera el mensaje PING cada 4 segundos, así el Arduino puede dedicarse por completo a seguir la línea. El ESP32 empieza a contar el tiempo cuando publica el START_LAP, envía el primer PING con time = 0 y después uno cada 4000 ms, hasta que recibe el aviso de fin de vuelta del Arduino.
