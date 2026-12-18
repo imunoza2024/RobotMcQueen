@@ -128,9 +128,9 @@ Cuando ocurre algo en el coche la tarea de control lo guarda en una cola y la ta
 | `SEARCH_INIT` | `INIT_LINE_SEARCH` | — |
 | `SEARCH_STOP` | `STOP_LINE_SEARCH` | — |
 | `FOUND` | `LINE_FOUND` | — |
-| `OBS 6` | `OBSTACLE_DETECTED` | `distance` (cm) |
+| `OBS X` | `OBSTACLE_DETECTED` | `distance` (cm) |
 | `END` | `END_LAP` | `time` (ms) |
-| `VIS 96.3` | `VISIBLE_LINE` | `value` (%) |
+| `VIS XX.XX` | `VISIBLE_LINE` | `value` (%) |
 
 En los mensajes que llevan un número, como `OBJ` y `VIS`, el ESP32 separa la palabra del valor y lo añade al JSON. En cuanto al tiempo de END_LAP no lo envía el Arduino sino que lo calcula el ESP32 desde que recibe el `START` hasta que recibe el `END`.
 
