@@ -115,6 +115,26 @@ fotoooooooo
 
 *Mensajes recibidos durante una vuelta completa, suscritos al topic /SETR/2026/5/ con mosquitto_sub.*
 
+**Comunicación entre el Arduino y el ESP32**
+
+El Arduino no envía los mensajes en formato JSON, sino palabras por el puerto serie. Se hace así porque la comunicación a 9600 baudios es lenta y el Arduino UNO tiene muy poca memoria, así que es el ESP32 se encarga de montar los mensajes completos.
+
+Cuando ocurre algo en el coche la tarea de control lo guarda en una cola y la tarea de comunicación lo envía al ESP32 como una línea de texto. El ESP32 lee cada línea completa, le quita los espacios y saltos de línea del final y la traduce al mensaje MQTT que le corresponde.
+
+| Mensaje del Arduino | Mensaje MQTT publicado | Unidad de medida |
+|---|---|---|
+| `START` | `START_LAP` | — |
+| `LOST` | `LINE_LOST` | — |
+| `SEARCH_INIT` | `INIT_LINE_SEARCH` | — |
+| `SEARCH_STOP` | `STOP_LINE_SEARCH` | — |
+| `FOUND` | `LINE_FOUND` | — |
+| `OBS 6` | `OBSTACLE_DETECTED` | `distance` (cm) |
+| `END` | `END_LAP` | `time` (ms) |
+| `VIS 96.3` | `VISIBLE_LINE` | `value` (%) |
+
+En los mensajes que llevan un número, como `OBJ` y `VIS`, el ESP32 separa la palabra del valor y lo añade al JSON. En cuanto al tiempo de END_LAP no lo envía el Arduino sino que lo calcula el ESP32 desde que recibe el `START` hasta que recibe el `END`.
+
+
 **Mensaje PING**
 
 El ESP32 es el que genera el mensaje PING cada 4 segundos, así el Arduino puede dedicarse por completo a seguir la línea. El ESP32 empieza a contar el tiempo cuando publica el START_LAP, envía el primer PING con time = 0 y después uno cada 4000 ms, hasta que recibe el aviso de fin de vuelta del Arduino.
