@@ -128,7 +128,7 @@ En el enunciado se definen cinco mensajes obligatorios (`START_LAP`, `END_LAP`, 
 
 Como todos comparten los mismos campos (`team_name`, `id` y `action`), en lugar de escribir cada JSON a mano hemos decidido crear tres funciones que lo montan a partir de la acción: una para los mensajes sin valor, otra para los que llevan un número entero (`time`, `distance`) y otra para el decimal (`value`). De esta manera, el formato está escrito en un único sitio por lo que se evitan errores de comillas o llaves.
 
-Por ejemplo: un mensaje de estado tiene la forma: 
+Un mensaje de estado tiene la forma: 
 
 <img width="846" height="27" alt="image" src="https://github.com/user-attachments/assets/5155363b-de96-4b4b-81c1-7deedbcdf03d" />
 
