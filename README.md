@@ -205,7 +205,7 @@ videooo recorrido
 3. Con el switch S1 en *upload*, subir el código del Arduino seleccionando la placa **Arduino UNO**.
 4. Poner el switch S1 en *cam* para que las dos placas se comuniquen.
  
-<img width="1200" height="1600" alt="WhatsApp Image 2026-12-19 at 12 55 41" src="https://github.com/user-attachments/assets/0a7946a1-a370-4b17-a835-27b26cd28e47" />
+<img width="400" height="1600" alt="WhatsApp Image 2026-12-19 at 12 55 41" src="https://github.com/user-attachments/assets/0a7946a1-a370-4b17-a835-27b26cd28e47" />
    
    *Switch S1 de la placa: posición upload para programar el Arduino y cam para que se comunique con el ESP32.*
 5. Suscribirse al topic para ver los mensajes:
