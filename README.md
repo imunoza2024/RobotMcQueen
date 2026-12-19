@@ -25,7 +25,7 @@ Para calcular la posición se hace la media:
 
     posicion = (derecho – izquierdo) / (izquierdo + medio + derecho)
 
-Así, el resultado, podrá de varias desde -1 (línea a la izquierda) a +1 (línea a la derecha).
+Así, el resultado, podrá variar desde -1 (línea a la izquierda) a +1 (línea a la derecha).
 
 ### Control PD
 
@@ -49,7 +49,7 @@ Cuanto mayor es el error, más lento va el coche. Así va rápido en las rectas 
 
 ### Giro fuerte
 
-Si el sensor central ya no ve la línea y solo la ve uno lateral, o si el error supera ERROR_GIRO_FUERTE, la línea se está escapando. En ese caso el coche gira sobre sí mismo, es decir, la rueda de fuera a 255 hacia delante y la de dentro a 255 hacia atrás. 
+Si el sensor central ya no ve la línea y solo la ve uno de los laterales, o si el error supera `SHARP_TURN_ERROR`, significa que la línea se está escapando, como por ejemplo en las curvas cerradas. En ese caso el coche deja de usar el control PD y hace un giro más fuerte, la rueda exterior va hacia delante a `SHARP_TURN_SPEED` 180 y la interior va hacia atrás, a un 10 % de esa velocidad,`SHARP_TURN_BRAKE` = 0,1. Así el coche gira haciendo forma de arco mientras sigue avanzando.
 
 ### Búsqueda de la línea
 
@@ -66,11 +66,10 @@ Si ningún sensor ve la línea:
 ### Frenar y parar ante el obstáculo
 
 A menos de DIST_FRENADO, la velocidad máxima baja poco a poco. Cuando la distancia llega a DIST_PARADA , el coche para. Puede que recorra más distancia debido a la inercia, y acabará de frenar entre los 5 y 8 cm.
-Añadir FreeRTOS.
-
-A cada tarea le damos una prioridad distinta, se comunican con una cola, un mutex y un semáforo. El planificador arranca solo al terminar setup() y el loop() queda vacío.
 
 ## FreeRTOS
+
+El programa del Arduino se divide en tres tareas, cada una con una prioridad distinta. Para comunicarse usan una cola de eventos y dos variables compartidas. El planificador arranca solo al terminar `setup()` y el `loop()` queda vacío.
 
 ### Tareas
 
