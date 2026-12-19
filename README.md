@@ -11,61 +11,66 @@ Además, debe detenerse a una distancia de entre 5 y 8 cm de la caja, colocada e
 
 ## Arquitectura
 
-El Arduino UNO controla el coche y actúa como enlace con el ESP32 que envía comandos cortos por el puerto serie para que este los publique en formato JSON en el servidor MQTT.
+El Arduino UNO controla el coche y envía comandos cortos por el puerto serie al ESP32, que los publica en formato JSON en el servidor MQTT.
 
 ## Sigue líneas
 
-El coche usa un control PD sobre la posición de la línea, con la velocidad adaptada a la curva y un giro fuerte cuando la línea se escapa. Todo se ejecuta continuamente en tareaControl.
+El coche usa un control PD sobre la posición de la línea, con la velocidad adaptada a la curva y un giro fuerte cuando la línea se escapa. Todo se ejecuta continuamente en la tarea `controlTask`.
 
 ### Posición de la línea
 
-Los infrarrojos calculan valores entre 0 y 1023 que corresponden a blanco y negro respectivamente. 
+Los infrarrojos dan valores entre 0 y 1023 que corresponden a blanco y negro respectivamente. En el suelo del circuito medimos valores de entre 150 y 400 y sobre la línea unos 950, así que consideramos que un sensor ve la línea cuando supera 650 (`LINE_THRESHOLD`).
 
 Para calcular la posición se hace la media:
 
-    posicion = (derecho – izquierdo) / (izquierdo + medio + derecho)
+    position = (derecho – izquierdo) / (izquierdo + medio + derecho)
 
 Así, el resultado, podrá variar desde -1 (línea a la izquierda) a +1 (línea a la derecha).
 
+Con el coche centrado, los sensores laterales no leen exactamente igual, así que la posición no da 0 sino -0,12 (`CENTER`). Por eso el error es:
+
+    error = position - CENTER
+
 ### Control PD
 
-    correccion = KP * error + KD * derivada
+    correction = KP * error + KD * derivative
     
-  • La parte P gira más cuanto más lejos está la línea del centro.
+  • La parte P (`KP` = 150) gira más cuanto más lejos está la línea del centro.
   
-  • La parte D reacciona a lo rápido que se mueve la línea: se adelanta en las curvas y amortigua las oscilaciones.
+  • La parte D (`KD` = 3,5) reacciona a lo rápido que se mueve la línea: se adelanta en las curvas y amortigua las oscilaciones.
   
-  • La derivada se calcula por segundo usando micros().
+  • La derivada se calcula por segundo usando `micros()` y se suaviza con un filtro (`D_FILTER` = 0,2) para que el ruido de los sensores no provoque tirones.
   
   • Al recuperar la línea después de una búsqueda, la derivada se pone a 0 para evitar un tirón.
 
-La rueda izquierda recibe velocidadBase + correccion y la derecha velocidadBase - correccion.
+La rueda izquierda recibe `baseSpeed + correction` y la derecha `baseSpeed - correction`.
 
 ### Velocidad adaptativa
 
-Cuanto mayor es el error, más lento va el coche. Así va rápido en las rectas (BASE) y frena al entrar en las curvas (hasta V_MIN):
+Cuanto mayor es el error, más lento va el coche. Así va rápido en las rectas (`BASE` = 200) y frena al entrar en las curvas (hasta `MIN_SPEED` = 80):
 
-    velocidadBase = BASE - (BASE - V_MIN) * intensidad
+    intensity = |error| / 0.8  (como máximo 1)
+    baseSpeed = BASE - (BASE - MIN_SPEED) * intensity
 
 ### Giro fuerte
 
-Si el sensor central ya no ve la línea y solo la ve uno de los laterales, o si el error supera `SHARP_TURN_ERROR`, significa que la línea se está escapando, como por ejemplo en las curvas cerradas. En ese caso el coche deja de usar el control PD y hace un giro más fuerte, la rueda exterior va hacia delante a `SHARP_TURN_SPEED` 180 y la interior va hacia atrás, a un 10 % de esa velocidad,`SHARP_TURN_BRAKE` = 0,1. Así el coche gira haciendo forma de arco mientras sigue avanzando.
+Si el sensor central ya no ve la línea y solo la ve uno de los laterales, o si el error supera `SHARP_TURN_ERROR` (0,6), significa que la línea se está escapando, como por ejemplo en las curvas cerradas. En ese caso el coche deja de usar el control PD y hace un giro más fuerte, la rueda exterior va hacia delante a `SHARP_TURN_SPEED` 180 y la interior va hacia atrás, a un 10 % de esa velocidad,`SHARP_TURN_BRAKE` = 0,1. Así el coche gira haciendo forma de arco mientras sigue avanzando.
 
 ### Búsqueda de la línea
 
 Si ningún sensor ve la línea:
 
-• El LED se pone rojo y se envían LINE_LOST e INIT_LINE_SEARCH.
+• El LED se pone rojo y se envían `LINE_LOST` e `INIT_LINE_SEARCH`.
 
-• El coche gira sobre sí mismo hacia el último lado por el que se escapó la línea, a velocidad 120.
+• El coche gira sobre sí mismo hacia el último lado por el que se escapó la línea, a velocidad 120 (`SEARCH_SPEED`).
 
-• Si la encuentra antes de 5 s, envía STOP_LINE_SEARCH y LINE_FOUND y sigue con el control normal.
+• Si la encuentra antes de 5 s, envía `STOP_LINE_SEARCH` y `LINE_FOUND` y sigue con el control normal.
 
 • Si no la encuentra en 5 s, se para.
     
 ### Frenar y parar ante el obstáculo
 
-A menos de DIST_FRENADO, la velocidad máxima baja poco a poco. Cuando la distancia llega a DIST_PARADA , el coche para. Puede que recorra más distancia debido a la inercia, y acabará de frenar entre los 5 y 8 cm.
+A menos de 25 cm (`BRAKE_DIST`), la velocidad máxima baja poco a poco hasta 70 (`APPROACH_SPEED`). Cuando la distancia llega a 13,5 cm (`STOP_DIST`), el coche para. Puede que recorra más distancia debido a la inercia, y acabará de frenar entre los 5 y 8 cm.
 
 ## FreeRTOS
 
@@ -137,7 +142,7 @@ En los mensajes que llevan un número, como `OBS` y `VIS`, el ESP32 separa la pa
 
 ### Mensaje PING
 
-El ESP32 es el que genera el mensaje PING cada 4 segundos, así el Arduino puede dedicarse por completo a seguir la línea. El ESP32 empieza a contar el tiempo cuando publica el START_LAP, envía el primer PING con time = 0 y después uno cada 4000 ms, hasta que recibe el aviso de fin de vuelta del Arduino.
+El ESP32 es el que genera el mensaje PING cada 4 segundos, así el Arduino puede dedicarse por completo a seguir la línea. El ESP32 empieza a contar el tiempo cuando publica el `START_LAP`, envía el primer PING con time = 0 y después uno cada 4000 ms, hasta que recibe el aviso de fin de vuelta del Arduino.
 
 ## Resultados
 
@@ -156,3 +161,38 @@ fotoo mensajes topic
 *Mensajes recibidos en el topic `/SETR/2026/5/` durante la vuelta.*
 
 videooo recorrido
+
+## Problemas y soluciones
+
+| Problema | Solución |
+|---|---|
+| El código no se subía al Arduino ("not in sync"). | El switch S1 de la placa tiene que estar en *upload* para programar y en *cam* para que el Arduino se comunique con el ESP32. También tuvimos que cambiar un cable USB defectuoso. |
+| Las credenciales de eduroam no pueden estar en el código. | Las guardamos en `secrets.h`, un archivo aparte que no se publica. |
+| El ESP32 no se conectaba a MQTT ("Connection refused"). | La IP del servidor había cambiado de `193.147.79.118` a `193.147.79.117`. |
+| El coche se salía en las curvas aunque los sensores funcionaban. | Los umbrales estaban calibrados sobre la mesa y en el suelo del circuito los valores eran mucho más altos. Volvimos a medir y ajustamos el umbral a 650 y el centro a -0,12. |
+| El coche oscilaba en la curva en S y perdía la línea. | En el giro fuerte la rueda interior iba a tope hacia atrás y el coche pivotaba. Bajamos la velocidad del giro a 180 y la rueda interior a -18 para que gire en arco; el tiempo de vuelta bajó de unos 12 s a unos 10 s. |
+| Al subir la velocidad base, el coche iba más lento. | Ganaba tiempo en las rectas pero oscilaba y perdía mucho más en las curvas. Nos quedamos con una velocidad base de 200 y una mínima de 80 en curvas. |
+
+## Cómo ejecutarlo
+
+1. Crear el archivo `secrets.h` junto al código del ESP32 con las credenciales de eduroam (`EAP_IDENTITY`, `EAP_USERNAME` y `EAP_PASSWORD`).
+2. Subir el código del ESP32 seleccionando la placa **AI Thinker ESP32-CAM** (se puede subir con el switch S1 en cualquier posición).
+3. Con el switch S1 en *upload*, subir el código del Arduino seleccionando la placa **Arduino UNO**.
+4. Poner el switch S1 en *cam* para que las dos placas se comuniquen.
+5. Suscribirse al topic para ver los mensajes:
+
+   ```
+    mosquitto_sub -v -h 193.147.79.117 -p 21883 -t /SETR/2026/5/
+    ```
+    
+6. Colocar el coche sobre la línea con la batería cargada y encenderlo. Cuando el ESP32 se conecta, el coche arranca solo y se publica `START_LAP`.
+
+## Conclusiones
+
+Hemos conseguido que el robot complete el circuito siguiendo la línea, recupere la línea cuando la pierde y se detenga a la distancia que pide el enunciado, comunicando en todo momento lo que ocurre mediante MQTT.
+
+Usar FreeRTOS nos permite separar el programa en tareas independientes, cada una con su prioridad. El ultrasonido mide la distancia de forma periódica, el control sigue la línea sin pausa y la comunicación solo trabaja cuando hay algún evento. Esto hace el código más ordenado y evita que una parte bloquee a las demás.
+
+Repartir el trabajo entre el Arduino y el ESP32 también ha sido muy importante, el Arduino se dedica solo a controlar el coche y el ESP32 se encarga de la conexión WiFi, de montar los mensajes y de controlar el tiempo de la vuelta.
+
+Por último, hemos comprobado que lo que funciona en la teoría no siempre funciona en el circuito real. Diferentes factores como el tipo de suelo, la batería o la inercia del coche nos hicieron calibrar los sensores y ajustar los parámetros probando una y otra vez.
