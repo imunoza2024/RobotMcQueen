@@ -45,6 +45,8 @@ Con el coche centrado, los sensores laterales no leen exactamente igual, así qu
 
 La rueda izquierda recibe `baseSpeed + correction` y la derecha `baseSpeed - correction`.
 
+No usamos la parte integral (I) porque sirve para corregir errores que se mantienen en el tiempo, y en este circuito el error cambia de signo continuamente al pasar de una curva a otra. La integral acumularía error y provocaría oscilaciones, así que un PD es suficiente y más sencillo de ajustar.
+
 ### Velocidad adaptativa
 
 Cuanto mayor es el error, más lento va el coche. Así va rápido en las rectas (`BASE` = 200) y frena al entrar en las curvas (hasta `MIN_SPEED` = 80):
