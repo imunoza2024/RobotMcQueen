@@ -7,6 +7,7 @@ El objetivo es recorrer el circuito siguiendo la línea negra lo más rápido po
 Además, debe detenerse a una distancia de entre 5 y 8 cm de la caja, colocada en un punto específico del circuito para finalizar la vuelta. También debe comunicar en tiempo real mediante unas trazas establecidas el control del coche.
 
 <img width="1344" height="756" alt="WhatsApp Image 2026-12-15 at 13 31 08" src="https://github.com/user-attachments/assets/a8569c2a-6f04-4c76-a600-0e14e1656413" />
+*Imagen generada con IA*
 
 
 ## Arquitectura
