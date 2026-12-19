@@ -1,5 +1,6 @@
 # RobotMcQueen
-**Objetivo**
+
+## Objetivo
 
 El objetivo es recorrer el circuito siguiendo la línea negra lo más rápido posible sin salirse, o en caso de que se salga, poder encontrar la línea en menos de 5 segundos. Mientras tenga localizada la línea, el led estará en verde y si la pierde, cambiará a rojo. 
 
@@ -8,15 +9,15 @@ Además, debe detenerse a una distancia de entre 5 y 8 cm de la caja, colocada e
 <img width="1344" height="756" alt="WhatsApp Image 2026-12-15 at 13 31 08" src="https://github.com/user-attachments/assets/a8569c2a-6f04-4c76-a600-0e14e1656413" />
 
 
-**Arquitectura**
+## Arquitectura
 
 El Arduino UNO controla el coche y actúa como enlace con el ESP32 que envía comandos cortos por el puerto serie para que este los publique en formato JSON en el servidor MQTT.
 
-**Sigue líneas**
+### Sigue líneas
 
 El coche usa un control PD sobre la posición de la línea, con la velocidad adaptada a la curva y un giro fuerte cuando la línea se escapa. Todo se ejecuta continuamente en tareaControl.
 
-*Posición de la línea*
+#### Posición de la línea
 
 Los infrarrojos calculan valores entre 0 y 1023 que corresponden a blanco y negro respectivamente. 
 
