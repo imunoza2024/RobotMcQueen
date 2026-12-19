@@ -92,17 +92,18 @@ El ESP32 es un microcontrolador con WiFi integrado. Como el Arduino UNO no puede
 
 El ESP32 se conecta a la WiFi, al Arduino y al servidor MQTT:
 * WiFi: partimos del ejemplo `eduroam.ino` del repositorio proporcionado en el enunciado. Para poder conectarlo hacen falta el usuario y contraseña de la universidad, así que guardamos esas credenciales en un archivo aparte llamado `secrets.h` que no se subirá al repositorio.
-* Arduino: el ESP32 tiene varios puertos serie. Usamos Serial, por USB, para ver mensajes de depuración en el Monitor Serie y Serial2, en los pines 33 y 4 a 9600 baudios para comunicarse con el Arduino. Para esta parte nos basamos en el ejemplo proporcionado de `SerialESP.ino`
+* Arduino: el ESP32 tiene varios puertos serie. Usamos Serial, por USB, para ver mensajes de depuración en el Monitor Serie y Serial2, en los pines 33 y 4 a 9600 baudios para comunicarse con el Arduino. Para esta parte nos basamos en el ejemplo proporcionado de `SerialESP.ino`.
 * Servidor MQTT: usamos la librería Adafruit MQTT para conectarnos al servidor de la asignatura (`193.147.79.117`, puerto `21883`) y publicar los mensajes.
 
 **Sincronización al arrancar**
 
 Según las especificaciones del enunciado el coche no empieza la vuelta hasta que el ESP32 confirme que está conectado al WiFi y al servidor MQTT.
+
 El ESP32 no envía nada al Arduino mientras se está conectando, solo cuando ya tiene WiFi y MQTT empieza a mandarle el mensaje `{READY}` por el puerto serie, una vez cada segundo. Se repite cada segundo porque si solo se enviara una vez, el Arduino podría perderlo si todavía no estuviera preparado para leer. En cuanto el ESP32 recibe `START`, deja de enviarlo.
 
-Mientras, el Arduino tiene los motores parados. La tarea de comunicación lee lo que llega por el puerto hasta encontrar la palabra `READY`. Después, avisa a la tarea de control, arranca el coche y envía `START`. Al recibirlo, el ESP32 publica `START_LAP` y empieza a contar el tiempo de vuelta.
+Mientras, el Arduino tiene los motores parados. La tarea de comunicación lee lo que llega por el puerto hasta encontrar la palabra `READY`. Después, avisa a la tarea de control, que arranca el coche y envía `START`. Al recibirlo, el ESP32 publica `START_LAP` y empieza a contar el tiempo de vuelta.
 
-Así, nos aseguramos de que cuando el coche empieza a moverse todos los mensajes de vuelta llegan al servidor.
+Así, nos aseguramos de que cuando el coche empieza a moverse todos los mensajes de la vuelta llegan al servidor.
 
 **Mensajes JSON**
 
@@ -118,11 +119,11 @@ fotoooooooo
 
 **Comunicación entre el Arduino y el ESP32**
 
-El Arduino no envía los mensajes en formato JSON, sino palabras por el puerto serie. Se hace así porque la comunicación a 9600 baudios es lenta y el Arduino UNO tiene muy poca memoria, así que es el ESP32 se encarga de montar los mensajes completos.
+El Arduino no envía los mensajes en formato JSON, sino palabras por el puerto serie. Se hace así porque la comunicación a 9600 baudios es lenta y el Arduino UNO tiene muy poca memoria, así que es el ESP32 el que se encarga de montar los mensajes completos.
 
 Cuando ocurre algo en el coche la tarea de control lo guarda en una cola y la tarea de comunicación lo envía al ESP32 como una línea de texto. El ESP32 lee cada línea completa, le quita los espacios y saltos de línea del final y la traduce al mensaje MQTT que le corresponde.
 
-| Mensaje del Arduino | Mensaje MQTT publicado | Unidad de medida |
+| Mensaje del Arduino | Mensaje MQTT publicado | Medida |
 |---|---|---|
 | `START` | `START_LAP` | — |
 | `LOST` | `LINE_LOST` | — |
@@ -131,9 +132,9 @@ Cuando ocurre algo en el coche la tarea de control lo guarda en una cola y la ta
 | `FOUND` | `LINE_FOUND` | — |
 | `OBS X` | `OBSTACLE_DETECTED` | `distance` (cm) |
 | `END` | `END_LAP` | `time` (ms) |
-| `VIS XX.XX` | `VISIBLE_LINE` | `value` (%) |
+| `VIS XX.X` | `VISIBLE_LINE` | `value` (%) |
 
-En los mensajes que llevan un número, como `OBJ` y `VIS`, el ESP32 separa la palabra del valor y lo añade al JSON. En cuanto al tiempo de END_LAP no lo envía el Arduino sino que lo calcula el ESP32 desde que recibe el `START` hasta que recibe el `END`.
+En los mensajes que llevan un número, como `OBS` y `VIS`, el ESP32 separa la palabra del valor y lo añade al JSON. En cuanto al tiempo de `END_LAP` no lo envía el Arduino sino que lo calcula el ESP32 desde que recibe el `START` hasta que recibe el `END`.
 
 
 **Mensaje PING**
