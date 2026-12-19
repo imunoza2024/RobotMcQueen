@@ -67,10 +67,19 @@ Si ningún sensor ve la línea:
 • Si la encuentra antes de 5 s, envía `STOP_LINE_SEARCH` y `LINE_FOUND` y sigue con el control normal.
 
 • Si no la encuentra en 5 s, se para.
+
+videoooooooo
+
+*El coche pierde la línea, el LED cambia a rojo, gira hacia el último lado por el que se escapó y, al encontrarla, vuelve a verde y sigue el recorrido.*
+
     
 ### Frenar y parar ante el obstáculo
 
 A menos de 25 cm (`BRAKE_DIST`), la velocidad máxima baja poco a poco hasta 70 (`APPROACH_SPEED`). Cuando la distancia llega a 13,5 cm (`STOP_DIST`), el coche para. Puede que recorra más distancia debido a la inercia, y acabará de frenar entre los 5 y 8 cm.
+
+fotooooooo
+
+*Distancia final entre el coche y la caja al terminar la vuelta.*
 
 ## FreeRTOS
 
@@ -108,6 +117,10 @@ El ESP32 no envía nada al Arduino mientras se está conectando, solo cuando ya 
 Mientras, el Arduino tiene los motores parados. La tarea de comunicación lee lo que llega por el puerto hasta encontrar la palabra `READY`. Después, avisa a la tarea de control, que arranca el coche y envía `START`. Al recibirlo, el ESP32 publica `START_LAP` y empieza a contar el tiempo de vuelta.
 
 Así, nos aseguramos de que cuando el coche empieza a moverse todos los mensajes de la vuelta llegan al servidor.
+
+fotoooooo
+
+*Monitor Serie del ESP32 al arrancar: se conecta al WiFi y al servidor MQTT y, después, empieza a enviar `{READY}` al Arduino.*
 
 ### Mensajes JSON
 
@@ -187,6 +200,10 @@ videooo recorrido
 2. Subir el código del ESP32 seleccionando la placa **AI Thinker ESP32-CAM** (se puede subir con el switch S1 en cualquier posición).
 3. Con el switch S1 en *upload*, subir el código del Arduino seleccionando la placa **Arduino UNO**.
 4. Poner el switch S1 en *cam* para que las dos placas se comuniquen.
+ 
+   fotooooo
+   
+   *Switch S1 de la placa: posición upload para programar el Arduino y cam para que se comunique con el ESP32.*
 5. Suscribirse al topic para ver los mensajes:
 
    ```
