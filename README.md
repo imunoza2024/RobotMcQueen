@@ -13,11 +13,11 @@ Además, debe detenerse a una distancia de entre 5 y 8 cm de la caja, colocada e
 
 El Arduino UNO controla el coche y actúa como enlace con el ESP32 que envía comandos cortos por el puerto serie para que este los publique en formato JSON en el servidor MQTT.
 
-### Sigue líneas
+## Sigue líneas
 
 El coche usa un control PD sobre la posición de la línea, con la velocidad adaptada a la curva y un giro fuerte cuando la línea se escapa. Todo se ejecuta continuamente en tareaControl.
 
-#### Posición de la línea
+### Posición de la línea
 
 Los infrarrojos calculan valores entre 0 y 1023 que corresponden a blanco y negro respectivamente. 
 
@@ -27,7 +27,7 @@ Para calcular la posición se hace la media:
 
 Así, el resultado, podrá de varias desde -1 (línea a la izquierda) a +1 (línea a la derecha).
 
-*Control PD*
+### Control PD
 
     correccion = KP * error + KD * derivada
     
@@ -41,17 +41,17 @@ Así, el resultado, podrá de varias desde -1 (línea a la izquierda) a +1 (lín
 
 La rueda izquierda recibe velocidadBase + correccion y la derecha velocidadBase - correccion.
 
-*Velocidad adaptativa*
+### Velocidad adaptativa
 
 Cuanto mayor es el error, más lento va el coche. Así va rápido en las rectas (BASE) y frena al entrar en las curvas (hasta V_MIN):
 
     velocidadBase = BASE - (BASE - V_MIN) * intensidad
 
-*Giro fuerte*
+### Giro fuerte
 
 Si el sensor central ya no ve la línea y solo la ve uno lateral, o si el error supera ERROR_GIRO_FUERTE, la línea se está escapando. En ese caso el coche gira sobre sí mismo, es decir, la rueda de fuera a 255 hacia delante y la de dentro a 255 hacia atrás. 
 
-*Búsqueda de la línea*
+### Búsqueda de la línea
 
 Si ningún sensor ve la línea:
 
@@ -63,30 +63,30 @@ Si ningún sensor ve la línea:
 
 • Si no la encuentra en 5 s, se para.
     
-*Frenar y parar ante el obstáculo*
+### Frenar y parar ante el obstáculo
 
 A menos de DIST_FRENADO, la velocidad máxima baja poco a poco. Cuando la distancia llega a DIST_PARADA , el coche para. Puede que recorra más distancia debido a la inercia, y acabará de frenar entre los 5 y 8 cm.
 Añadir FreeRTOS.
 
 A cada tarea le damos una prioridad distinta, se comunican con una cola, un mutex y un semáforo. El planificador arranca solo al terminar setup() y el loop() queda vacío.
 
-*Tareas*
+## FreeRTOS
+
+### Tareas
 
 <img width="1152" height="864" alt="WhatsApp Image 2026-12-15 at 14 00 48" src="https://github.com/user-attachments/assets/fc86c543-243e-40bd-ba0f-47b3faeafd19" />
 
-
 El control tiene la prioridad más baja porque es la única tarea que nunca para, tiene que corregir miles de veces por segundo. Si tuviera la prioridad más alta, ocuparía siempre la CPU y las otras dos no llegarían a ejecutarse. Las otras dos tareas son muy cortas, cuando les toca, interrumpen el control ejecutan lo que necesiten y le devuelven la CPU.
 
-**Mecanismos de comunicación entre tareas**
+### Mecanismos de comunicación entre tareas
 
 <img width="1344" height="756" alt="WhatsApp Image 2026-12-15 at 16 17 28" src="https://github.com/user-attachments/assets/dc105238-03d2-4ae6-9f3f-8e224f9de2e4" />
 
-
-**Funciones**
+### Funciones
 
 <img width="864" height="1152" alt="WhatsApp Image 2026-12-15 at 16 20 57" src="https://github.com/user-attachments/assets/a5146b2c-d7d2-440d-b1e8-9406c68704b5" />
 
-**Comunicación ESP32 y MQTT**
+## Comunicación ESP32 y MQTT
 
 El ESP32 es un microcontrolador con WiFi integrado. Como el Arduino UNO no puede conectarse a internet, utilizamos el ESP32 para que reciba por el puerto serie los eventos del Arduino y los publique en el servidor MQTT. MQTT es un sistema de mensajería ligero que está pensado para dispositivos IoT. En él, los dispositivos publican mensajes en un topic y cualquiera que esté suscrito a ese topic los recibe en tiempo real. En nuestro caso, el topic es `/SETR/2026/5/`.
 
@@ -95,7 +95,7 @@ El ESP32 se conecta a la WiFi, al Arduino y al servidor MQTT:
 * Arduino: el ESP32 tiene varios puertos serie. Usamos Serial, por USB, para ver mensajes de depuración en el Monitor Serie y Serial2, en los pines 33 y 4 a 9600 baudios para comunicarse con el Arduino. Para esta parte nos basamos en el ejemplo proporcionado de `SerialESP.ino`.
 * Servidor MQTT: usamos la librería Adafruit MQTT para conectarnos al servidor de la asignatura (`193.147.79.117`, puerto `21883`) y publicar los mensajes.
 
-**Sincronización al arrancar**
+### Sincronización al arrancar
 
 Según las especificaciones del enunciado el coche no empieza la vuelta hasta que el ESP32 confirme que está conectado al WiFi y al servidor MQTT.
 
@@ -105,11 +105,11 @@ Mientras, el Arduino tiene los motores parados. La tarea de comunicación lee lo
 
 Así, nos aseguramos de que cuando el coche empieza a moverse todos los mensajes de la vuelta llegan al servidor.
 
-**Mensajes JSON**
+### Mensajes JSON
 
 En el enunciado se definen cinco mensajes obligatorios (`START_LAP`, `END_LAP`, `OBSTACLE_DETECTED`, `LINE_LOST` y `PING`) y cuatro opcionales (`INIT_LINE_SEARCH`, `STOP_LINE_SEARCH`, `LINE_FOUND` y `VISIBLE_LINE`). Nuestro robot tiene implementados todos ellos y cada uno se envía cuando ocurre el evento correspondiente: por ejemplo, `LINE_LOST` solo cuando el coche pierde la línea y `OBSTACLE_DETECTED` al detectar la caja final. 
 
-Como todos comparten los mismos campos (`team_name`, `id` y `action`), en lugar de escribir cada JSON a mano hemos decidido crear una función que lo monta a partir de la acción. De esta manera, el formato está escrito en un único sitio por lo que se evitan errores de comillas o llaves.
+Como todos comparten los mismos campos (`team_name`, `id` y `action`), en lugar de escribir cada JSON a mano hemos decidido crear tres funciones que lo montan a partir de la acción: una para los mensajes sin valor, otra para los que llevan un número entero (`time`, `distance`) y otra para el decimal (`value`). De esta manera, el formato está escrito en un único sitio por lo que se evitan errores de comillas o llaves.
 
 Por ejemplo, un mensaje de estado tiene la forma: 
 
@@ -117,7 +117,7 @@ fotoooooooo
 
 *Mensajes recibidos durante una vuelta completa, suscritos al topic /SETR/2026/5/ con mosquitto_sub.*
 
-**Comunicación entre el Arduino y el ESP32**
+### Comunicación entre el Arduino y el ESP32
 
 El Arduino no envía los mensajes en formato JSON, sino palabras por el puerto serie. Se hace así porque la comunicación a 9600 baudios es lenta y el Arduino UNO tiene muy poca memoria, así que es el ESP32 el que se encarga de montar los mensajes completos.
 
@@ -136,7 +136,24 @@ Cuando ocurre algo en el coche la tarea de control lo guarda en una cola y la ta
 
 En los mensajes que llevan un número, como `OBS` y `VIS`, el ESP32 separa la palabra del valor y lo añade al JSON. En cuanto al tiempo de `END_LAP` no lo envía el Arduino sino que lo calcula el ESP32 desde que recibe el `START` hasta que recibe el `END`.
 
-
-**Mensaje PING**
+### Mensaje PING
 
 El ESP32 es el que genera el mensaje PING cada 4 segundos, así el Arduino puede dedicarse por completo a seguir la línea. El ESP32 empieza a contar el tiempo cuando publica el START_LAP, envía el primer PING con time = 0 y después uno cada 4000 ms, hasta que recibe el aviso de fin de vuelta del Arduino.
+
+## Resultados
+
+Tras ajustar los parámetros en el circuito, nuestra mejor vuelta fue:
+
+| Medida | Resultado |
+|---|---|
+| Tiempo de vuelta | xx,xx s |
+| Distancia de parada a la caja | x cm |
+| Línea visible durante la vuelta | xx,x % |
+
+El coche completa el circuito y se detiene dentro del margen de 5 a 8 cm que pide el enunciado. En la zona de curvas pronunciadas llega a perder la línea durante algún instante, pero la recupera enseguida gracias a la búsqueda, por lo que la vuelta no se interrumpe.
+
+fotoo mensajes topic 
+
+*Mensajes recibidos en el topic `/SETR/2026/5/` durante la vuelta.*
+
+videooo recorrido
