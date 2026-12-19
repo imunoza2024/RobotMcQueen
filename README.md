@@ -117,9 +117,17 @@ Como todos comparten los mismos campos (`team_name`, `id` y `action`), en lugar 
 
 Por ejemplo, un mensaje de estado tiene la forma: 
 
-fotoooooooo
+<img width="846" height="27" alt="image" src="https://github.com/user-attachments/assets/5155363b-de96-4b4b-81c1-7deedbcdf03d" />
 
-*Mensajes recibidos durante una vuelta completa, suscritos al topic /SETR/2026/5/ con mosquitto_sub.*
+<img width="846" height="27" alt="image" src="https://github.com/user-attachments/assets/0821a184-a6e2-41e2-9eb2-b15baa836491" />
+
+<img width="843" height="47" alt="image" src="https://github.com/user-attachments/assets/52b39b35-5ab8-4266-b416-e176e90cb2a9" />
+
+<img width="844" height="29" alt="image" src="https://github.com/user-attachments/assets/bbecdab6-2ced-4ad5-8b3d-9ede04477af4" />
+
+<img width="844" height="23" alt="image" src="https://github.com/user-attachments/assets/5b83b749-f18b-4c4b-8e93-7515d1a8e8fa" />
+
+*Ejemplo de mensajes recibidos en el topic `/SETR/2026/5/` con `mosquitto_sub`.
 
 ### Comunicación entre el Arduino y el ESP32
 
@@ -150,15 +158,15 @@ Tras ajustar los parámetros en el circuito, nuestra mejor vuelta fue:
 
 | Medida | Resultado |
 |---|---|
-| Tiempo de vuelta | xx,xx s |
-| Distancia de parada a la caja | x cm |
-| Línea visible durante la vuelta | xx,x % |
+| Tiempo de vuelta | 10,259 s |
+| Distancia de parada a la caja | 5 cm |
+| Línea visible durante la vuelta | 96,30 % |
 
 El coche completa el circuito y se detiene dentro del margen de 5 a 8 cm que pide el enunciado. En la zona de curvas pronunciadas llega a perder la línea durante algún instante, pero la recupera enseguida gracias a la búsqueda, por lo que la vuelta no se interrumpe.
 
-fotoo mensajes topic 
+<img width="844" height="410" alt="image" src="https://github.com/user-attachments/assets/af70236e-5a55-477b-a911-e249ea22c31d" />
 
-*Mensajes recibidos en el topic `/SETR/2026/5/` durante la vuelta.*
+*Mensajes recibidos en el topic `/SETR/2026/5/` durante una vuelta.*
 
 videooo recorrido
 
