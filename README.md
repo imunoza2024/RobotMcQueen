@@ -128,7 +128,7 @@ En el enunciado se definen cinco mensajes obligatorios (`START_LAP`, `END_LAP`, 
 
 Como todos comparten los mismos campos (`team_name`, `id` y `action`), en lugar de escribir cada JSON a mano hemos decidido crear tres funciones que lo montan a partir de la acción: una para los mensajes sin valor, otra para los que llevan un número entero (`time`, `distance`) y otra para el decimal (`value`). De esta manera, el formato está escrito en un único sitio por lo que se evitan errores de comillas o llaves.
 
-Por ejemplo, un mensaje de estado tiene la forma: 
+Por ejemplo: un mensaje de estado tiene la forma: 
 
 <img width="846" height="27" alt="image" src="https://github.com/user-attachments/assets/5155363b-de96-4b4b-81c1-7deedbcdf03d" />
 
@@ -140,7 +140,7 @@ Por ejemplo, un mensaje de estado tiene la forma:
 
 <img width="844" height="23" alt="image" src="https://github.com/user-attachments/assets/5b83b749-f18b-4c4b-8e93-7515d1a8e8fa" />
 
-*Ejemplo de mensajes recibidos en el topic `/SETR/2026/5/` con `mosquitto_sub`.
+*Ejemplo de mensajes recibidos en el topic `/SETR/2026/5/` con `mosquitto_sub`.*
 
 ### Comunicación entre el Arduino y el ESP32
 
@@ -207,8 +207,8 @@ videooo recorrido
 5. Suscribirse al topic para ver los mensajes:
 
    ```
-    mosquitto_sub -v -h 193.147.79.117 -p 21883 -t /SETR/2026/5/
-    ```
+   mosquitto_sub -v -h 193.147.79.117 -p 21883 -t /SETR/2026/5/
+   ```
     
 6. Colocar el coche sobre la línea con la batería cargada y encenderlo. Cuando el ESP32 se conecta, el coche arranca solo y se publica `START_LAP`.
 
