@@ -17,7 +17,7 @@ El Arduino UNO controla el coche y envía comandos cortos por el puerto serie al
 
 ## Sigue líneas
 
-El coche usa un control PD sobre la posición de la línea, con la velocidad adaptada a la curva y un giro fuerte cuando la línea se escapa. Todo se ejecuta continuamente en la tarea `controlTask`.
+El coche usa un control PD sobre la posición de la línea, con la velocidad adaptada a la curva y un giro fuerte cuando la línea se escapa. Todo se ejecuta continuamente en la tarea `control_task`.
 
 ### Posición de la línea
 
@@ -45,7 +45,7 @@ Con el coche centrado, los sensores laterales no leen exactamente igual, así qu
   
   • Al recuperar la línea después de una búsqueda, la derivada se pone a 0 para evitar un tirón.
 
-La rueda izquierda recibe `baseSpeed + correction` y la derecha `baseSpeed - correction`.
+La rueda izquierda recibe `base_speed + correction` y la derecha `base_speed - correction`.
 
 No usamos la parte integral (I) porque sirve para corregir errores que se mantienen en el tiempo, y en este circuito el error cambia de signo continuamente al pasar de una curva a otra. La integral acumularía error y provocaría oscilaciones, así que un PD es suficiente y más sencillo de ajustar.
 
@@ -54,7 +54,7 @@ No usamos la parte integral (I) porque sirve para corregir errores que se mantie
 Cuanto mayor es el error, más lento va el coche. Así va rápido en las rectas (`BASE` = 200) y frena al entrar en las curvas (hasta `MIN_SPEED` = 80):
 
     intensity = |error| / 0.8  (como máximo 1)
-    baseSpeed = BASE - (BASE - MIN_SPEED) * intensity
+    base_speed = BASE - (BASE - MIN_SPEED) * intensity
 
 ### Giro fuerte
 
@@ -93,9 +93,9 @@ El programa del Arduino se divide en tres tareas, cada una con una prioridad dis
 
 | Tarea | Prioridad | Qué hace | Cuándo se ejecuta |
 | :--- | :--- | :--- | :--- |
-| `ultrasoundTask` | 3 (alta) | Mide la distancia con el ultrasonido y se queda con la mediana de las 3 últimas medidas. | Cada 60 ms; entre medida y medida se duerme con `vTaskDelay`. |
-| `commTask` | 2 (media) | Espera el `READY` del ESP32 y después envía por el puerto serie los eventos que le llegan por la cola. | Solo cuando hay un evento; mientras tanto está bloqueada esperando en la cola. |
-| `controlTask` | 1 (baja) | Lee los sensores infrarrojos, calcula el PD, hace el giro fuerte, la búsqueda de la línea, la parada final y el LED. | Continuamente, sin pausa. |
+| `ultrasound_task` | 3 (alta) | Mide la distancia con el ultrasonido y se queda con la mediana de las 3 últimas medidas. | Cada 60 ms; entre medida y medida se duerme con `vTaskDelay`. |
+| `comm_task` | 2 (media) | Espera el `READY` del ESP32 y después envía por el puerto serie los eventos que le llegan por la cola. | Solo cuando hay un evento; mientras tanto está bloqueada esperando en la cola. |
+| `control_task` | 1 (baja) | Lee los sensores infrarrojos, calcula el PD, hace el giro fuerte, la búsqueda de la línea, la parada final y el LED. | Continuamente, sin pausa. |
 
 El control tiene la prioridad más baja porque es la única tarea que nunca para, tiene que corregir miles de veces por segundo. Si tuviera la prioridad más alta, ocuparía siempre la CPU y las otras dos no llegarían a ejecutarse. Las otras dos tareas son muy cortas, cuando les toca, interrumpen el control ejecutan lo que necesiten y le devuelven la CPU.
 
@@ -103,22 +103,22 @@ El control tiene la prioridad más baja porque es la única tarea que nunca para
 
 | Mecanismo | Entre qué tareas | Para qué | Cómo se protege |
 | :--- | :--- | :--- | :--- |
-| Cola `eventQueue` (8 eventos) | `controlTask` → `commTask` | Pasar los avisos (`START`, `LOST`, `END`...) para enviarlos al ESP32. | La cola de FreeRTOS ya es segura entre tareas. El control mete eventos sin esperar y la comunicación espera bloqueada hasta que llega uno. |
-| Variable `distance` (`volatile float`) | `ultrasoundTask` → `controlTask` | Compartir la última distancia medida. | Se lee y se escribe con las interrupciones desactivadas (`noInterrupts()`), porque un `float` ocupa 4 bytes y no se copia de una vez. |
-| Variable `espReady` (`volatile bool`) | `commTask` → `controlTask` | Avisar de que el ESP32 está conectado y el coche puede arrancar. | Ocupa 1 byte y solo la escribe una tarea, así que no necesita protección. |
+| Cola `event_queue` (8 eventos) | `control_task` → `comm_task` | Pasar los avisos (`START`, `LOST`, `END`...) para enviarlos al ESP32. | La cola de FreeRTOS ya es segura entre tareas. El control mete eventos sin esperar y la comunicación espera bloqueada hasta que llega uno. |
+| Variable `distance` (`volatile float`) | `ultrasound_task` → `control_task` | Compartir la última distancia medida. | Se lee y se escribe con las interrupciones desactivadas (`noInterrupts()`), porque un `float` ocupa 4 bytes y no se copia de una vez. |
+| Variable `esp_ready` (`volatile bool`) | `comm_task` → `control_task` | Avisar de que el ESP32 está conectado y el coche puede arrancar. | Ocupa 1 byte y solo la escribe una tarea, así que no necesita protección. |
 
 ### Funciones
 
 | Función | Qué hace |
 | :--- | :--- |
-| `setMotors()` | Mueve los dos motores: el signo indica el sentido y el valor la velocidad (de -255 a 255). |
-| `stopMotors()` | Para los dos motores. |
-| `triggerUltrasound()` | Envía el pulso de 10 µs que hace disparar el ultrasonido. |
+| `set_motors()` | Mueve los dos motores: el signo indica el sentido y el valor la velocidad (de -255 a 255). |
+| `stop_motors()` | Para los dos motores. |
+| `trigger_ultrasound()` | Envía el pulso de 10 µs que hace disparar el ultrasonido. |
 | `median3()` | Devuelve la mediana de tres valores para descartar lecturas erróneas. |
-| `readDistance()` | Lee la distancia compartida de forma segura. |
+| `read_distance()` | Lee la distancia compartida de forma segura. |
 | `notify()` | Mete un evento en la cola para que lo envíe la tarea de comunicación. |
-| `lineDetected()` | Indica si algún sensor ve la línea. |
-| `updateLed()` | Pone el LED en verde si algún sensor ve la línea y en rojo si no. |
+| `line_detected()` | Indica si algún sensor ve la línea. |
+| `update_led()` | Pone el LED en verde si algún sensor ve la línea y en rojo si no. |
 
 ## Comunicación ESP32 y MQTT
 
