@@ -91,17 +91,34 @@ El programa del Arduino se divide en tres tareas, cada una con una prioridad dis
 
 ### Tareas
 
-<img width="1152" height="864" alt="WhatsApp Image 2026-12-15 at 14 00 48" src="https://github.com/user-attachments/assets/fc86c543-243e-40bd-ba0f-47b3faeafd19" />
+| Tarea | Prioridad | Qué hace | Cuándo se ejecuta |
+| :--- | :--- | :--- | :--- |
+| `ultrasoundTask` | 3 (alta) | Mide la distancia con el ultrasonido y se queda con la mediana de las 3 últimas medidas. | Cada 60 ms; entre medida y medida se duerme con `vTaskDelay`. |
+| `commTask` | 2 (media) | Espera el `READY` del ESP32 y después envía por el puerto serie los eventos que le llegan por la cola. | Solo cuando hay un evento; mientras tanto está bloqueada esperando en la cola. |
+| `controlTask` | 1 (baja) | Lee los sensores infrarrojos, calcula el PD, hace el giro fuerte, la búsqueda de la línea, la parada final y el LED. | Continuamente, sin pausa. |
 
 El control tiene la prioridad más baja porque es la única tarea que nunca para, tiene que corregir miles de veces por segundo. Si tuviera la prioridad más alta, ocuparía siempre la CPU y las otras dos no llegarían a ejecutarse. Las otras dos tareas son muy cortas, cuando les toca, interrumpen el control ejecutan lo que necesiten y le devuelven la CPU.
 
 ### Mecanismos de comunicación entre tareas
 
-<img width="1344" height="756" alt="WhatsApp Image 2026-12-15 at 16 17 28" src="https://github.com/user-attachments/assets/dc105238-03d2-4ae6-9f3f-8e224f9de2e4" />
+| Mecanismo | Entre qué tareas | Para qué | Cómo se protege |
+| :--- | :--- | :--- | :--- |
+| Cola `eventQueue` (8 eventos) | `controlTask` → `commTask` | Pasar los avisos (`START`, `LOST`, `END`...) para enviarlos al ESP32. | La cola de FreeRTOS ya es segura entre tareas. El control mete eventos sin esperar y la comunicación espera bloqueada hasta que llega uno. |
+| Variable `distance` (`volatile float`) | `ultrasoundTask` → `controlTask` | Compartir la última distancia medida. | Se lee y se escribe con las interrupciones desactivadas (`noInterrupts()`), porque un `float` ocupa 4 bytes y no se copia de una vez. |
+| Variable `espReady` (`volatile bool`) | `commTask` → `controlTask` | Avisar de que el ESP32 está conectado y el coche puede arrancar. | Ocupa 1 byte y solo la escribe una tarea, así que no necesita protección. |
 
 ### Funciones
 
-<img width="864" height="1152" alt="WhatsApp Image 2026-12-15 at 16 20 57" src="https://github.com/user-attachments/assets/a5146b2c-d7d2-440d-b1e8-9406c68704b5" />
+| Función | Qué hace |
+| :--- | :--- |
+| `setMotors()` | Mueve los dos motores: el signo indica el sentido y el valor la velocidad (de -255 a 255). |
+| `stopMotors()` | Para los dos motores. |
+| `triggerUltrasound()` | Envía el pulso de 10 µs que hace disparar el ultrasonido. |
+| `median3()` | Devuelve la mediana de tres valores para descartar lecturas erróneas. |
+| `readDistance()` | Lee la distancia compartida de forma segura. |
+| `notify()` | Mete un evento en la cola para que lo envíe la tarea de comunicación. |
+| `lineDetected()` | Indica si algún sensor ve la línea. |
+| `updateLed()` | Pone el LED en verde si algún sensor ve la línea y en rojo si no. |
 
 ## Comunicación ESP32 y MQTT
 
