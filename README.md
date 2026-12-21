@@ -72,7 +72,7 @@ Si ningún sensor ve la línea:
 
 • Si no la encuentra en 5 s, se para.
 
-videoooooooo
+https://github.com/user-attachments/assets/28a2839a-6b82-4bad-896e-55e884adf609
 
 *El coche pierde la línea, el LED cambia a rojo, gira hacia el último lado por el que se escapó y, al encontrarla, vuelve a verde y sigue el recorrido.*
 
@@ -81,7 +81,7 @@ videoooooooo
 
 A menos de 25 cm (`BRAKE_DIST`), la velocidad máxima baja poco a poco hasta 70 (`APPROACH_SPEED`). Cuando la distancia llega a 13,5 cm (`STOP_DIST`), el coche para. Puede que recorra más distancia debido a la inercia, y acabará de frenar entre los 5 y 8 cm.
 
-fotooooooo
+<img width="699" height="651" alt="image" src="https://github.com/user-attachments/assets/0c6d0a22-02c7-44a9-b964-59d6676f7620" />
 
 *Distancia final entre el coche y la caja al terminar la vuelta.*
 
@@ -139,7 +139,7 @@ Mientras, el Arduino tiene los motores parados. La tarea de comunicación lee lo
 
 Así, nos aseguramos de que cuando el coche empieza a moverse todos los mensajes de la vuelta llegan al servidor.
 
-fotoooooo
+<img width="302" height="206" alt="image" src="https://github.com/user-attachments/assets/259ad74e-678d-4f6a-997c-cc54e9efe053" />
 
 *Monitor Serie del ESP32 al arrancar: se conecta al WiFi y al servidor MQTT y, después, empieza a enviar `{READY}` al Arduino.*
 
@@ -202,7 +202,7 @@ El coche completa el circuito y se detiene dentro del margen de 5 a 8 cm que pid
 
 *Mensajes recibidos en el topic `/SETR/2026/5/` durante una vuelta.*
 
-videooo recorrido
+https://github.com/user-attachments/assets/180d509e-0942-40bb-b192-0f1b4d88cfac
 
 ## Problemas y soluciones
 
